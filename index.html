@@ -1,0 +1,1887 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Selskabsoverblik · Simply Cooking</title>
+<style> html, body, #root { margin:0; min-height:100vh; } body { background:#F6F1E8; } </style>
+
+<!-- ============================================================= -->
+<!--  INDSÆT DINE SUPABASE-OPLYSNINGER HER (se guiden)             -->
+<!--  Find dem i Supabase under: Connect  ELLER  Settings > API Keys -->
+<!-- ============================================================= -->
+<script>
+  window.SUPABASE_URL = "https://cfletuvqgbzwnajqhzte.supabase.co";
+  window.SUPABASE_ANON_KEY = "sb_publishable_rECPtiwpmfAkUHlaAuYzNw_ylZCcOVj";
+</script>
+<!-- ============================================================= -->
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {
+  useState,
+  useEffect,
+  useMemo,
+  useCallback
+} = React;
+function uid() {
+  return "id-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+const __ICONS = {
+  "plus": "<path d=\"M5 12h14\" />  <path d=\"M12 5v14\" />",
+  "x": "<path d=\"M18 6 6 18\" />  <path d=\"m6 6 12 12\" />",
+  "calendar": "<path d=\"M8 2v4\" />  <path d=\"M16 2v4\" />  <rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" />  <path d=\"M3 10h18\" />",
+  "layoutgrid": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" />  <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" />  <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" />  <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" />",
+  "calendarrange": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" />  <path d=\"M16 2v4\" />  <path d=\"M3 10h18\" />  <path d=\"M8 2v4\" />  <path d=\"M17 14h-6\" />  <path d=\"M13 18H7\" />  <path d=\"M7 14h.01\" />  <path d=\"M17 18h.01\" />",
+  "chevronleft": "<path d=\"m15 18-6-6 6-6\" />",
+  "chevronright": "<path d=\"m9 18 6-6-6-6\" />",
+  "trash2": "<path d=\"M10 11v6\" />  <path d=\"M14 11v6\" />  <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" />  <path d=\"M3 6h18\" />  <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />",
+  "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" />  <path d=\"M16 3.128a4 4 0 0 1 0 7.744\" />  <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" />  <circle cx=\"9\" cy=\"7\" r=\"4\" />",
+  "mappin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" />  <circle cx=\"12\" cy=\"10\" r=\"3\" />",
+  "chefhat": "<path d=\"M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z\" />  <path d=\"M6 17h12\" />",
+  "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\" />  <path d=\"M12 6v6l4 2\" />",
+  "link2": "<path d=\"M9 17H7A5 5 0 0 1 7 7h2\" />  <path d=\"M15 7h2a5 5 0 1 1 0 10h-2\" />  <line x1=\"8\" x2=\"16\" y1=\"12\" y2=\"12\" />",
+  "stickynote": "<path d=\"M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z\" />  <path d=\"M15 3v5a1 1 0 0 0 1 1h5\" />",
+  "userplus": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" />  <circle cx=\"9\" cy=\"7\" r=\"4\" />  <line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\" />  <line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\" />",
+  "calendardays": "<path d=\"M8 2v4\" />  <path d=\"M16 2v4\" />  <rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\" />  <path d=\"M3 10h18\" />  <path d=\"M8 14h.01\" />  <path d=\"M12 14h.01\" />  <path d=\"M16 14h.01\" />  <path d=\"M8 18h.01\" />  <path d=\"M12 18h.01\" />  <path d=\"M16 18h.01\" />",
+  "checkcircle2": "<circle cx=\"12\" cy=\"12\" r=\"10\" />  <path d=\"m9 12 2 2 4-4\" />",
+  "circledashed": "<path d=\"M10.1 2.182a10 10 0 0 1 3.8 0\" />  <path d=\"M13.9 21.818a10 10 0 0 1-3.8 0\" />  <path d=\"M17.609 3.721a10 10 0 0 1 2.69 2.7\" />  <path d=\"M2.182 13.9a10 10 0 0 1 0-3.8\" />  <path d=\"M20.279 17.609a10 10 0 0 1-2.7 2.69\" />  <path d=\"M21.818 10.1a10 10 0 0 1 0 3.8\" />  <path d=\"M3.721 6.391a10 10 0 0 1 2.7-2.69\" />  <path d=\"M6.391 20.279a10 10 0 0 1-2.69-2.7\" />",
+  "loader2": "<path d=\"M21 12a9 9 0 1 1-6.219-8.56\" />",
+  "filetext": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" />  <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" />  <path d=\"M10 9H8\" />  <path d=\"M16 13H8\" />  <path d=\"M16 17H8\" />",
+  "filedown": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" />  <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" />  <path d=\"M12 18v-6\" />  <path d=\"m9 15 3 3 3-3\" />"
+};
+function __mkIcon(inner) {
+  return function (props) {
+    props = props || {};
+    var size = props.size || 16;
+    return React.createElement("svg", {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: props.strokeWidth || 2,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      className: props.className,
+      style: props.style,
+      title: props.title,
+      dangerouslySetInnerHTML: {
+        __html: inner
+      }
+    });
+  };
+}
+const Plus = __mkIcon(__ICONS["plus"]);
+const X = __mkIcon(__ICONS["x"]);
+const Calendar = __mkIcon(__ICONS["calendar"]);
+const LayoutGrid = __mkIcon(__ICONS["layoutgrid"]);
+const CalendarRange = __mkIcon(__ICONS["calendarrange"]);
+const ChevronLeft = __mkIcon(__ICONS["chevronleft"]);
+const ChevronRight = __mkIcon(__ICONS["chevronright"]);
+const Trash2 = __mkIcon(__ICONS["trash2"]);
+const Users = __mkIcon(__ICONS["users"]);
+const MapPin = __mkIcon(__ICONS["mappin"]);
+const ChefHat = __mkIcon(__ICONS["chefhat"]);
+const Clock = __mkIcon(__ICONS["clock"]);
+const Link2 = __mkIcon(__ICONS["link2"]);
+const StickyNote = __mkIcon(__ICONS["stickynote"]);
+const UserPlus = __mkIcon(__ICONS["userplus"]);
+const CalendarDays = __mkIcon(__ICONS["calendardays"]);
+const CheckCircle2 = __mkIcon(__ICONS["checkcircle2"]);
+const CircleDashed = __mkIcon(__ICONS["circledashed"]);
+const Loader2 = __mkIcon(__ICONS["loader2"]);
+const FileText = __mkIcon(__ICONS["filetext"]);
+const FileDown = __mkIcon(__ICONS["filedown"]);
+/* ------------------------------------------------------------------ */
+/*  Konstanter & hjælpefunktioner                                      */
+/* ------------------------------------------------------------------ */
+
+const STORAGE_KEY = "catering-overblik-events-v1";
+
+/* Fælles database (Supabase). Oplysningerne indsættes i HTML-filens config-blok. */
+const SUPABASE_URL = typeof window !== "undefined" && window.SUPABASE_URL || "";
+const SUPABASE_ANON_KEY = typeof window !== "undefined" && window.SUPABASE_ANON_KEY || "";
+const IS_CONFIGURED = /^https:\/\/.+/.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20 && !/DIN[-_]/i.test(SUPABASE_URL + SUPABASE_ANON_KEY);
+let __sbClient = null;
+function getClient() {
+  if (__sbClient) return __sbClient;
+  if (!IS_CONFIGURED) return null;
+  if (typeof window === "undefined" || !window.supabase || !window.supabase.createClient) return null;
+  __sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  return __sbClient;
+}
+const LOGO_SRC = "data:image/png;base64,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";
+const MAANEDER = ["januar", "februar", "marts", "april", "maj", "juni", "juli", "august", "september", "oktober", "november", "december"];
+const UGEDAGE = ["Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"];
+const UGEDAGE_LANG = ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"];
+const STATUS = {
+  green: {
+    label: "Bekræftet",
+    dot: "var(--green)",
+    bg: "var(--green-bg)",
+    br: "var(--green-br)",
+    tx: "var(--green-tx)"
+  },
+  yellow: {
+    label: "Afventer svar",
+    dot: "var(--yellow)",
+    bg: "var(--yellow-bg)",
+    br: "var(--yellow-br)",
+    tx: "var(--yellow-tx)"
+  },
+  red: {
+    label: "Ikke accepteret",
+    dot: "var(--red)",
+    bg: "var(--red-bg)",
+    br: "var(--red-br)",
+    tx: "var(--red-tx)"
+  }
+};
+const STATUS_ORDER = ["green", "yellow", "red"];
+const TAGS = {
+  "ikke-startet": {
+    label: "Ikke startet",
+    tx: "#7A7163",
+    bg: "#EDE8DD",
+    br: "#DAD2C2",
+    icon: CircleDashed
+  },
+  "i-proces": {
+    label: "I proces",
+    tx: "#2F5C95",
+    bg: "#E7EEF8",
+    br: "#CBDBF0",
+    icon: Loader2
+  },
+  "klar": {
+    label: "Klar",
+    tx: "#1E6F66",
+    bg: "#DFF1EE",
+    br: "#BEE0DA",
+    icon: CheckCircle2
+  }
+};
+const TAG_ORDER = ["ikke-startet", "i-proces", "klar"];
+const pad = n => String(n).padStart(2, "0");
+const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+const parseDate = s => {
+  if (!s) return null;
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+const dateStr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+// ISO-8601 ugenummer (mandag-start, dansk konvention)
+function getISOWeek(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const day = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+}
+
+// Mandag i ugen for en given dato
+function startOfWeek(date) {
+  const d = new Date(date);
+  const day = (d.getDay() + 6) % 7; // 0 = mandag
+  d.setDate(d.getDate() - day);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+function buildMonthGrid(year, month) {
+  const first = new Date(year, month, 1);
+  const start = startOfWeek(first);
+  const weeks = [];
+  let cursor = new Date(start);
+  for (let w = 0; w < 6; w++) {
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      days.push({
+        date: new Date(cursor),
+        inMonth: cursor.getMonth() === month
+      });
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    weeks.push({
+      weekNo: getISOWeek(days[0].date),
+      days
+    });
+    // stop hvis vi er forbi måneden og ugen ikke længere rører måneden
+    if (cursor.getMonth() !== month && cursor > new Date(year, month + 1, 0)) break;
+  }
+  return weeks;
+}
+const blankEvent = date => ({
+  id: uid(),
+  date: date || todayStr(),
+  name: "",
+  location: "",
+  kitchen: "",
+  startTime: "",
+  endTime: "",
+  guests: "",
+  chefs: "",
+  waitersPlanned: "",
+  revenue: "",
+  status: "yellow",
+  tag: "ikke-startet",
+  drejebogUrl: "",
+  waiters: [],
+  internalNotes: "",
+  guestNotes: ""
+});
+const blankWaiter = () => ({
+  id: uid(),
+  name: "",
+  planStart: "",
+  planEnd: "",
+  actualStart: "",
+  actualEnd: "",
+  accept: "yellow"
+});
+
+/* ------------------------------------------------------------------ */
+/*  PDF / print af enkelt selskab                                      */
+/* ------------------------------------------------------------------ */
+
+function exportEventPdf(ev) {
+  const esc = x => String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const s = STATUS[ev.status] || STATUS.yellow;
+  const t = TAGS[ev.tag] || TAGS["ikke-startet"];
+  const d = parseDate(ev.date);
+  const dags = d ? `${UGEDAGE_LANG[(d.getDay() + 6) % 7]} d. ${d.getDate()}. ${MAANEDER[d.getMonth()]} ${d.getFullYear()}` : "—";
+  const tid = ev.startTime || ev.endTime ? `${ev.startTime || "?"}${ev.endTime ? " – " + ev.endTime : ""}` : "—";
+  const val = x => x === "" || x == null ? "—" : esc(x);
+  const drejebog = ev.drejebogUrl ? `<a href="${esc(ev.drejebogUrl)}">${esc(ev.drejebogUrl)}</a>` : "—";
+  const rows = (ev.waiters || []).map(w => {
+    const ws = STATUS[w.accept] || STATUS.yellow;
+    return `<tr>
+      <td class="wn">${val(w.name)}</td>
+      <td>${val(w.planStart)}</td>
+      <td>${val(w.planEnd)}</td>
+      <td>${val(w.actualStart)}</td>
+      <td>${val(w.actualEnd)}</td>
+      <td><span class="badge" style="background:${ws.bg};color:${ws.tx};border-color:${ws.br}">
+        <span class="d" style="background:${ws.dot}"></span>${esc(ws.label)}</span></td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="6" class="empty">Ingen tjenere tilføjet</td></tr>`;
+  const noteBlock = (label, text) => `
+    <div class="note">
+      <div class="note-h">${label}</div>
+      <div class="note-b">${text ? esc(text).replace(/\n/g, "<br>") : "<span class='muted'>—</span>"}</div>
+    </div>`;
+  const printedAt = new Date();
+  const pStr = `${pad(printedAt.getDate())}.${pad(printedAt.getMonth() + 1)}.${printedAt.getFullYear()}`;
+  const html = `<!doctype html><html lang="da"><head><meta charset="utf-8">
+<title>${esc(ev.name || "Selskab")} – selskabsseddel</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap');
+  * { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  @page { size:A4; margin:15mm; }
+  body { font-family:'Hanken Grotesk',system-ui,sans-serif; color:#2B2620; margin:0; font-size:13px; line-height:1.5; }
+  a { color:#2F5C95; word-break:break-all; }
+  .head { display:flex; justify-content:space-between; align-items:center; background:linear-gradient(160deg,#2A2C25,#1B1C17); color:#fff; padding:16px 22px; border-radius:12px; }
+  .head .title { font-family:'Fraunces',serif; font-weight:600; font-size:22px; }
+  .head .sub { color:#C9C3B4; font-size:12px; margin-top:2px; letter-spacing:.02em; }
+  .head img { height:34px; }
+  .badges { display:flex; gap:8px; margin:16px 0 4px; }
+  .badge { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; padding:4px 11px; border-radius:20px; border:1px solid; }
+  .badge .d { width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:#E6DECF; border:1px solid #E6DECF; border-radius:10px; overflow:hidden; margin-top:14px; }
+  .cell { background:#fff; padding:11px 14px; }
+  .cell .k { font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:#978D7C; font-weight:700; margin-bottom:3px; }
+  .cell .v { font-size:14px; font-weight:600; }
+  .cell.full { grid-column:1 / -1; }
+  h2 { font-family:'Fraunces',serif; font-weight:600; font-size:15px; margin:22px 0 9px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th { text-align:left; background:#F6F1E8; color:#524B40; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; padding:8px 10px; border-bottom:1px solid #E6DECF; }
+  td { padding:8px 10px; border-bottom:1px solid #EFE8DB; }
+  td.wn { font-weight:600; }
+  td.empty { text-align:center; color:#978D7C; padding:14px; }
+  .badge.sm { font-size:11px; padding:2px 8px; }
+  .notes { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:8px; }
+  .note { border:1px solid #E6DECF; border-radius:10px; overflow:hidden; }
+  .note-h { background:#F6F1E8; padding:8px 12px; font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:#524B40; }
+  .note-b { padding:11px 12px; min-height:46px; }
+  .muted { color:#B9AF9D; }
+  .foot { margin-top:22px; padding-top:12px; border-top:1px solid #E6DECF; display:flex; justify-content:space-between; color:#978D7C; font-size:11px; }
+  @media print { .foot { position:fixed; bottom:0; left:0; right:0; } }
+</style></head>
+<body>
+  <div class="head">
+    <div><div class="title">${esc(ev.name || "Uden navn")}</div><div class="sub">Selskabsseddel · ${dags}</div></div>
+    <img src="${LOGO_SRC}" alt="Simply Cooking">
+  </div>
+
+  <div class="badges">
+    <span class="badge" style="background:${s.bg};color:${s.tx};border-color:${s.br}"><span class="d" style="background:${s.dot}"></span>${esc(s.label)}</span>
+    <span class="badge" style="background:${t.bg};color:${t.tx};border-color:${t.br}">${esc(t.label)}</span>
+  </div>
+
+  <div class="grid">
+    <div class="cell"><div class="k">Dato</div><div class="v">${dags}</div></div>
+    <div class="cell"><div class="k">Tidspunkt</div><div class="v">${tid}</div></div>
+    <div class="cell"><div class="k">Lokation</div><div class="v">${val(ev.location)}</div></div>
+    <div class="cell"><div class="k">Køkken</div><div class="v">${val(ev.kitchen)}</div></div>
+    <div class="cell"><div class="k">Antal gæster</div><div class="v">${val(ev.guests)}</div></div>
+    <div class="cell"><div class="k">Antal kokke</div><div class="v">${val(ev.chefs)}</div></div>
+    <div class="cell"><div class="k">Antal tjenere (planlagt)</div><div class="v">${val(ev.waitersPlanned)}</div></div>
+    <div class="cell"><div class="k">Tjenere tilføjet</div><div class="v">${(ev.waiters || []).length}</div></div>
+    <div class="cell"><div class="k">Estimeret omsætning</div><div class="v">${ev.revenue !== "" && ev.revenue != null ? Number(ev.revenue).toLocaleString("da-DK") + " kr." : "—"}</div></div>
+    <div class="cell full"><div class="k">Drejebog / køreplan</div><div class="v">${drejebog}</div></div>
+  </div>
+
+  <h2>Tjenere</h2>
+  <table>
+    <thead><tr><th>Navn</th><th>Planlagt møde</th><th>Planlagt slut</th><th>Faktisk møde</th><th>Faktisk slut</th><th>Vagt</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+
+  <h2>Noter</h2>
+  <div class="notes">
+    ${noteBlock("Interne noter (tjenere / vagten)", ev.internalNotes)}
+    ${noteBlock("Gæstens kommentarer / ønsker", ev.guestNotes)}
+  </div>
+
+  <div class="foot"><span>Simply Cooking · Selskabsoverblik</span><span>Udskrevet ${pStr}</span></div>
+</body></html>`;
+  const w = window.open("", "_blank");
+  if (!w) {
+    alert("Tillad pop op-vinduer i browseren for at generere PDF.");
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  // Giv layout + fonts et øjeblik, åbn så print-dialogen (vælg "Gem som PDF")
+  setTimeout(function () {
+    try {
+      w.focus();
+      w.print();
+    } catch (e) {}
+  }, 500);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Små UI-komponenter                                                 */
+/* ------------------------------------------------------------------ */
+
+function Segmented({
+  value,
+  onChange,
+  options
+}) {
+  return /*#__PURE__*/React.createElement("div", {
+    className: "seg"
+  }, options.map(o => /*#__PURE__*/React.createElement("button", {
+    key: o.value,
+    type: "button",
+    onClick: () => onChange(o.value),
+    className: "seg-btn",
+    style: {
+      background: value === o.value ? o.activeBg : "transparent",
+      color: value === o.value ? o.activeTx : "var(--muted)",
+      borderColor: value === o.value ? o.activeBr : "transparent",
+      fontWeight: value === o.value ? 600 : 500
+    }
+  }, o.dot && /*#__PURE__*/React.createElement("span", {
+    className: "seg-dot",
+    style: {
+      background: o.dot
+    }
+  }), o.label)));
+}
+function StatusPill({
+  status,
+  small
+}) {
+  const s = STATUS[status];
+  return /*#__PURE__*/React.createElement("span", {
+    className: "pill",
+    style: {
+      background: s.bg,
+      color: s.tx,
+      borderColor: s.br,
+      fontSize: small ? 11 : 12
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "dot",
+    style: {
+      background: s.dot
+    }
+  }), s.label);
+}
+function TagSticker({
+  tag
+}) {
+  const t = TAGS[tag];
+  const Icon = t.icon;
+  return /*#__PURE__*/React.createElement("span", {
+    className: "sticker",
+    style: {
+      background: t.bg,
+      color: t.tx,
+      borderColor: t.br
+    }
+  }, /*#__PURE__*/React.createElement(Icon, {
+    size: 12,
+    strokeWidth: 2.4
+  }), t.label);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Event-kort                                                         */
+/* ------------------------------------------------------------------ */
+
+function EventCard({
+  ev,
+  onClick
+}) {
+  const s = STATUS[ev.status];
+  const d = parseDate(ev.date);
+  const waitersCount = ev.waiters?.length || 0;
+  return /*#__PURE__*/React.createElement("button", {
+    className: "card",
+    onClick: onClick,
+    style: {
+      borderLeftColor: s.dot
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-top"
+  }, /*#__PURE__*/React.createElement(TagSticker, {
+    tag: ev.tag
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "dot",
+    style: {
+      background: s.dot,
+      marginLeft: "auto",
+      marginTop: 4
+    },
+    title: s.label
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "card-name"
+  }, ev.name || "Uden navn"), /*#__PURE__*/React.createElement("div", {
+    className: "card-meta"
+  }, d && /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement(CalendarDays, {
+    size: 13
+  }), " ", pad(d.getDate()), ".", pad(d.getMonth() + 1), (ev.startTime || ev.endTime) && ` · ${ev.startTime}${ev.endTime ? "–" + ev.endTime : ""}`), ev.location && /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement(MapPin, {
+    size: 13
+  }), " ", ev.location), ev.kitchen && /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement(ChefHat, {
+    size: 13
+  }), " ", ev.kitchen)), /*#__PURE__*/React.createElement("div", {
+    className: "card-counts"
+  }, ev.guests !== "" && /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement(Users, {
+    size: 13
+  }), " ", ev.guests, " gæster"), ev.chefs !== "" && /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement(ChefHat, {
+    size: 13
+  }), " ", ev.chefs, " kokke"), /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement(UserPlus, {
+    size: 13
+  }), " ", waitersCount, ev.waitersPlanned !== "" ? `/${ev.waitersPlanned}` : "", " tjenere"), ev.revenue !== "" && ev.revenue != null && /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontWeight: 700,
+      color: "var(--gold)"
+    }
+  }, "💰 ", Number(ev.revenue).toLocaleString("da-DK"), " kr.")));
+}
+
+/* small chip for month calendar */
+function DayChip({
+  ev,
+  onClick
+}) {
+  const s = STATUS[ev.status];
+  return /*#__PURE__*/React.createElement("button", {
+    className: "chip",
+    onClick: e => {
+      e.stopPropagation();
+      onClick();
+    },
+    style: {
+      background: s.bg,
+      color: s.tx,
+      borderColor: s.br
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "dot",
+    style: {
+      background: s.dot
+    }
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "chip-time"
+  }, ev.startTime || ""), /*#__PURE__*/React.createElement("span", {
+    className: "chip-name"
+  }, ev.name || "Uden navn"));
+}
+
+/* ------------------------------------------------------------------ */
+/*  Måned-visning                                                      */
+/* ------------------------------------------------------------------ */
+
+function MonthView({
+  cursor,
+  events,
+  onOpen,
+  onAdd,
+  canEdit
+}) {
+  const grid = useMemo(() => buildMonthGrid(cursor.getFullYear(), cursor.getMonth()), [cursor]);
+  const byDay = useMemo(() => {
+    const m = {};
+    events.forEach(e => {
+      (m[e.date] = m[e.date] || []).push(e);
+    });
+    Object.values(m).forEach(arr => arr.sort((a, b) => (a.startTime || "").localeCompare(b.startTime || "")));
+    return m;
+  }, [events]);
+  const today = todayStr();
+  return /*#__PURE__*/React.createElement("div", {
+    className: "month"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "month-head"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "wk-col-h"
+  }, "Uge"), UGEDAGE.map(d => /*#__PURE__*/React.createElement("div", {
+    key: d,
+    className: "dow"
+  }, d))), grid.map(week => /*#__PURE__*/React.createElement("div", {
+    className: "month-row",
+    key: week.days[0].date.toISOString()
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "wk-col"
+  }, week.weekNo), week.days.map(cell => {
+    const ds = dateStr(cell.date);
+    const list = byDay[ds] || [];
+    return /*#__PURE__*/React.createElement("div", {
+      key: ds,
+      className: `day group ${cell.inMonth ? "" : "day-out"} ${ds === today ? "day-today" : ""} ${canEdit ? "" : "day-ro"}`,
+      onClick: canEdit ? () => onAdd(ds) : undefined
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "day-num-row"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "day-num"
+    }, cell.date.getDate()), canEdit && /*#__PURE__*/React.createElement("span", {
+      className: "day-add"
+    }, /*#__PURE__*/React.createElement(Plus, {
+      size: 13
+    }))), /*#__PURE__*/React.createElement("div", {
+      className: "day-events"
+    }, list.slice(0, 4).map(ev => /*#__PURE__*/React.createElement(DayChip, {
+      key: ev.id,
+      ev: ev,
+      onClick: () => onOpen(ev)
+    })), list.length > 4 && /*#__PURE__*/React.createElement("span", {
+      className: "more"
+    }, "+", list.length - 4, " mere")));
+  }))));
+}
+
+/* ------------------------------------------------------------------ */
+/*  Uge-visning                                                        */
+/* ------------------------------------------------------------------ */
+
+function WeekView({
+  cursor,
+  events,
+  onOpen,
+  onAdd,
+  canEdit
+}) {
+  const start = startOfWeek(cursor);
+  const days = Array.from({
+    length: 7
+  }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(d.getDate() + i);
+    return d;
+  });
+  const byDay = useMemo(() => {
+    const m = {};
+    events.forEach(e => {
+      (m[e.date] = m[e.date] || []).push(e);
+    });
+    Object.values(m).forEach(arr => arr.sort((a, b) => (a.startTime || "").localeCompare(b.startTime || "")));
+    return m;
+  }, [events]);
+  const today = todayStr();
+  return /*#__PURE__*/React.createElement("div", {
+    className: "week"
+  }, days.map((d, i) => {
+    const ds = dateStr(d);
+    const list = byDay[ds] || [];
+    return /*#__PURE__*/React.createElement("div", {
+      key: ds,
+      className: `week-day ${ds === today ? "week-today" : ""}`
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "week-day-head"
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+      className: "week-dow"
+    }, UGEDAGE_LANG[i]), /*#__PURE__*/React.createElement("div", {
+      className: "week-date"
+    }, pad(d.getDate()), ".", pad(d.getMonth() + 1))), canEdit && /*#__PURE__*/React.createElement("button", {
+      className: "ghost-add",
+      onClick: () => onAdd(ds)
+    }, /*#__PURE__*/React.createElement(Plus, {
+      size: 15
+    }))), /*#__PURE__*/React.createElement("div", {
+      className: "week-day-body"
+    }, list.length === 0 ? /*#__PURE__*/React.createElement("div", {
+      className: "week-empty"
+    }, "Ingen selskaber") : list.map(ev => /*#__PURE__*/React.createElement(EventCard, {
+      key: ev.id,
+      ev: ev,
+      onClick: () => onOpen(ev)
+    }))));
+  }));
+}
+
+/* ------------------------------------------------------------------ */
+/*  Tavle-visning (Trello-agtig)                                       */
+/* ------------------------------------------------------------------ */
+
+function BoardView({
+  events,
+  onOpen,
+  onAdd,
+  onMoveTag,
+  canEdit
+}) {
+  const grouped = useMemo(() => {
+    const g = {
+      "ikke-startet": [],
+      "i-proces": [],
+      "klar": []
+    };
+    [...events].sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.startTime || "").localeCompare(b.startTime || "")).forEach(e => {
+      (g[e.tag] || g["ikke-startet"]).push(e);
+    });
+    return g;
+  }, [events]);
+  return /*#__PURE__*/React.createElement("div", {
+    className: "board"
+  }, TAG_ORDER.map(tag => {
+    const t = TAGS[tag];
+    const Icon = t.icon;
+    const list = grouped[tag];
+    return /*#__PURE__*/React.createElement("div", {
+      className: "col",
+      key: tag
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "col-head",
+      style: {
+        borderTopColor: t.tx
+      }
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "col-title",
+      style: {
+        color: t.tx
+      }
+    }, /*#__PURE__*/React.createElement(Icon, {
+      size: 15
+    }), " ", t.label), /*#__PURE__*/React.createElement("span", {
+      className: "col-count"
+    }, list.length)), /*#__PURE__*/React.createElement("div", {
+      className: "col-body"
+    }, list.map(ev => /*#__PURE__*/React.createElement("div", {
+      key: ev.id,
+      className: "board-card-wrap"
+    }, /*#__PURE__*/React.createElement(EventCard, {
+      ev: ev,
+      onClick: () => onOpen(ev)
+    }), canEdit && /*#__PURE__*/React.createElement("div", {
+      className: "move-row"
+    }, TAG_ORDER.indexOf(tag) > 0 && /*#__PURE__*/React.createElement("button", {
+      className: "move-btn",
+      onClick: () => onMoveTag(ev, TAG_ORDER[TAG_ORDER.indexOf(tag) - 1])
+    }, /*#__PURE__*/React.createElement(ChevronLeft, {
+      size: 13
+    }), " ", TAGS[TAG_ORDER[TAG_ORDER.indexOf(tag) - 1]].label), TAG_ORDER.indexOf(tag) < 2 && /*#__PURE__*/React.createElement("button", {
+      className: "move-btn move-btn-r",
+      onClick: () => onMoveTag(ev, TAG_ORDER[TAG_ORDER.indexOf(tag) + 1])
+    }, TAGS[TAG_ORDER[TAG_ORDER.indexOf(tag) + 1]].label, " ", /*#__PURE__*/React.createElement(ChevronRight, {
+      size: 13
+    }))))), canEdit && /*#__PURE__*/React.createElement("button", {
+      className: "col-add",
+      onClick: () => onAdd(null, tag)
+    }, /*#__PURE__*/React.createElement(Plus, {
+      size: 15
+    }), " Tilføj selskab")));
+  }));
+}
+
+/* ------------------------------------------------------------------ */
+/*  Event-modal (opret / rediger)                                      */
+/* ------------------------------------------------------------------ */
+
+function Field({
+  label,
+  children,
+  full
+}) {
+  return /*#__PURE__*/React.createElement("label", {
+    className: `field ${full ? "field-full" : ""}`
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "field-label"
+  }, label), children);
+}
+function EventModal({
+  initial,
+  canEdit,
+  onSave,
+  onDelete,
+  onClose
+}) {
+  const [d, setD] = useState(initial);
+  const readOnly = !canEdit;
+  const set = (k, v) => setD(p => ({
+    ...p,
+    [k]: v
+  }));
+  const isNew = !initial.name && (!initial.waiters || initial.waiters.length === 0) && initial._isNew;
+  const updWaiter = (id, k, v) => setD(p => ({
+    ...p,
+    waiters: p.waiters.map(w => w.id === id ? {
+      ...w,
+      [k]: v
+    } : w)
+  }));
+  const addWaiter = () => setD(p => ({
+    ...p,
+    waiters: [...p.waiters, blankWaiter()]
+  }));
+  const removeWaiter = id => setD(p => ({
+    ...p,
+    waiters: p.waiters.filter(w => w.id !== id)
+  }));
+  const save = () => {
+    if (!d.name.trim()) {
+      alert("Giv selskabet et navn / kunde.");
+      return;
+    }
+    const clean = {
+      ...d
+    };
+    delete clean._isNew;
+    onSave(clean);
+  };
+  return /*#__PURE__*/React.createElement("div", {
+    className: "overlay",
+    onMouseDown: onClose
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "modal",
+    onMouseDown: e => e.stopPropagation()
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "modal-head"
+  }, /*#__PURE__*/React.createElement("h2", null, readOnly ? "Selskab (kun visning)" : d._isNew ? "Nyt selskab" : "Rediger selskab"), /*#__PURE__*/React.createElement("button", {
+    className: "icon-btn",
+    onClick: onClose
+  }, /*#__PURE__*/React.createElement(X, {
+    size: 20
+  }))), /*#__PURE__*/React.createElement("fieldset", {
+    className: "modal-body modal-fieldset",
+    disabled: readOnly
+  }, /*#__PURE__*/React.createElement("section", {
+    className: "sec"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "sec-title"
+  }, /*#__PURE__*/React.createElement(Calendar, {
+    size: 15
+  }), " Selskab"), /*#__PURE__*/React.createElement("div", {
+    className: "grid"
+  }, /*#__PURE__*/React.createElement(Field, {
+    label: "Eventnavn / kunde",
+    full: true
+  }, /*#__PURE__*/React.createElement("input", {
+    value: d.name,
+    onChange: e => set("name", e.target.value),
+    placeholder: "F.eks. Jensens bryllup",
+    autoFocus: true
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Dato"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "date",
+    value: d.date,
+    onChange: e => set("date", e.target.value)
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Lokation"
+  }, /*#__PURE__*/React.createElement("input", {
+    value: d.location,
+    onChange: e => set("location", e.target.value),
+    placeholder: "Adresse / sted"
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Hvilket køkken"
+  }, /*#__PURE__*/React.createElement("input", {
+    value: d.kitchen,
+    onChange: e => set("kitchen", e.target.value),
+    placeholder: "F.eks. Centralkøkkenet"
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Drejebog / køreplan (link)"
+  }, /*#__PURE__*/React.createElement("input", {
+    value: d.drejebogUrl,
+    onChange: e => set("drejebogUrl", e.target.value),
+    placeholder: "https://drive.google.com/..."
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Starttid"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "time",
+    value: d.startTime,
+    onChange: e => set("startTime", e.target.value)
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Sluttid"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "time",
+    value: d.endTime,
+    onChange: e => set("endTime", e.target.value)
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Antal gæster"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    min: "0",
+    value: d.guests,
+    onChange: e => set("guests", e.target.value)
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Antal kokke"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    min: "0",
+    value: d.chefs,
+    onChange: e => set("chefs", e.target.value)
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Antal tjenere (planlagt)"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    min: "0",
+    value: d.waitersPlanned,
+    onChange: e => set("waitersPlanned", e.target.value)
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Estimeret omsætning (kr.)"
+  }, /*#__PURE__*/React.createElement("input", {
+    type: "number",
+    min: "0",
+    step: "100",
+    value: d.revenue || "",
+    onChange: e => set("revenue", e.target.value)
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-2"
+  }, /*#__PURE__*/React.createElement(Field, {
+    label: "Status på eventet",
+    full: true
+  }, /*#__PURE__*/React.createElement(Segmented, {
+    value: d.status,
+    onChange: v => set("status", v),
+    options: STATUS_ORDER.map(k => ({
+      value: k,
+      label: STATUS[k].label,
+      dot: STATUS[k].dot,
+      activeBg: STATUS[k].bg,
+      activeTx: STATUS[k].tx,
+      activeBr: STATUS[k].br
+    }))
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Sticker / fremdrift",
+    full: true
+  }, /*#__PURE__*/React.createElement(Segmented, {
+    value: d.tag,
+    onChange: v => set("tag", v),
+    options: TAG_ORDER.map(k => ({
+      value: k,
+      label: TAGS[k].label,
+      activeBg: TAGS[k].bg,
+      activeTx: TAGS[k].tx,
+      activeBr: TAGS[k].br
+    }))
+  })))), /*#__PURE__*/React.createElement("section", {
+    className: "sec"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "sec-title"
+  }, /*#__PURE__*/React.createElement(UserPlus, {
+    size: 15
+  }), " Tjenere"), d.waiters.length === 0 && /*#__PURE__*/React.createElement("div", {
+    className: "empty-note"
+  }, "Ingen tjenere tilføjet endnu."), /*#__PURE__*/React.createElement("div", {
+    className: "waiters"
+  }, d.waiters.map(w => /*#__PURE__*/React.createElement("div", {
+    className: "waiter",
+    key: w.id
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "waiter-grid"
+  }, /*#__PURE__*/React.createElement("label", {
+    className: "wf wf-name"
+  }, /*#__PURE__*/React.createElement("span", null, "Navn"), /*#__PURE__*/React.createElement("input", {
+    value: w.name,
+    onChange: e => updWaiter(w.id, "name", e.target.value),
+    placeholder: "Navn"
+  })), /*#__PURE__*/React.createElement("label", {
+    className: "wf"
+  }, /*#__PURE__*/React.createElement("span", null, "Planlagt møde"), /*#__PURE__*/React.createElement("input", {
+    type: "time",
+    value: w.planStart,
+    onChange: e => updWaiter(w.id, "planStart", e.target.value)
+  })), /*#__PURE__*/React.createElement("label", {
+    className: "wf"
+  }, /*#__PURE__*/React.createElement("span", null, "Planlagt slut"), /*#__PURE__*/React.createElement("input", {
+    type: "time",
+    value: w.planEnd,
+    onChange: e => updWaiter(w.id, "planEnd", e.target.value)
+  })), /*#__PURE__*/React.createElement("label", {
+    className: "wf"
+  }, /*#__PURE__*/React.createElement("span", null, "Faktisk møde"), /*#__PURE__*/React.createElement("input", {
+    type: "time",
+    value: w.actualStart,
+    onChange: e => updWaiter(w.id, "actualStart", e.target.value)
+  })), /*#__PURE__*/React.createElement("label", {
+    className: "wf"
+  }, /*#__PURE__*/React.createElement("span", null, "Faktisk slut"), /*#__PURE__*/React.createElement("input", {
+    type: "time",
+    value: w.actualEnd,
+    onChange: e => updWaiter(w.id, "actualEnd", e.target.value)
+  })), /*#__PURE__*/React.createElement("button", {
+    className: "waiter-del",
+    onClick: () => removeWaiter(w.id),
+    title: "Fjern tjener"
+  }, /*#__PURE__*/React.createElement(Trash2, {
+    size: 15
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "waiter-accept"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "wf-sub"
+  }, "Vagt accepteret?"), /*#__PURE__*/React.createElement(Segmented, {
+    value: w.accept,
+    onChange: v => updWaiter(w.id, "accept", v),
+    options: STATUS_ORDER.map(k => ({
+      value: k,
+      label: STATUS[k].label,
+      dot: STATUS[k].dot,
+      activeBg: STATUS[k].bg,
+      activeTx: STATUS[k].tx,
+      activeBr: STATUS[k].br
+    }))
+  }))))), /*#__PURE__*/React.createElement("button", {
+    className: "add-line",
+    onClick: addWaiter
+  }, /*#__PURE__*/React.createElement(Plus, {
+    size: 15
+  }), " Tilføj tjener")), /*#__PURE__*/React.createElement("section", {
+    className: "sec"
+  }, /*#__PURE__*/React.createElement("h3", {
+    className: "sec-title"
+  }, /*#__PURE__*/React.createElement(StickyNote, {
+    size: 15
+  }), " Noter"), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-2"
+  }, /*#__PURE__*/React.createElement(Field, {
+    label: "Interne noter (tjenere / vagten)",
+    full: true
+  }, /*#__PURE__*/React.createElement("textarea", {
+    rows: 4,
+    value: d.internalNotes,
+    onChange: e => set("internalNotes", e.target.value),
+    placeholder: "Interne noter — fx hvordan vagten gik, hvem mødte til tiden..."
+  })), /*#__PURE__*/React.createElement(Field, {
+    label: "Gæstens kommentarer / ønsker",
+    full: true
+  }, /*#__PURE__*/React.createElement("textarea", {
+    rows: 4,
+    value: d.guestNotes,
+    onChange: e => set("guestNotes", e.target.value),
+    placeholder: "Allergier, særlige ønsker, feedback fra gæsten..."
+  }))))), /*#__PURE__*/React.createElement("div", {
+    className: "modal-foot"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "foot-left"
+  }, !readOnly && !d._isNew && /*#__PURE__*/React.createElement("button", {
+    className: "btn-danger",
+    onClick: () => onDelete(d.id)
+  }, /*#__PURE__*/React.createElement(Trash2, {
+    size: 15
+  }), " Slet"), /*#__PURE__*/React.createElement("button", {
+    className: "btn-pdf",
+    onClick: () => exportEventPdf(d),
+    title: "Lav en PDF af dette selskabskort"
+  }, /*#__PURE__*/React.createElement(FileDown, {
+    size: 15
+  }), " PDF")), /*#__PURE__*/React.createElement("div", {
+    className: "foot-right"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "btn-ghost",
+    onClick: onClose
+  }, readOnly ? "Luk" : "Annuller"), !readOnly && /*#__PURE__*/React.createElement("button", {
+    className: "btn-primary",
+    onClick: save
+  }, "Gem selskab")))));
+}
+
+/* ------------------------------------------------------------------ */
+/*  Hoved-app                                                          */
+/* ------------------------------------------------------------------ */
+
+function App() {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [errMsg, setErrMsg] = useState("");
+  const [view, setView] = useState("maaned");
+  const [cursor, setCursor] = useState(new Date());
+  const [editing, setEditing] = useState(null);
+
+  // Login / adgang
+  const [authReady, setAuthReady] = useState(false);
+  const [session, setSession] = useState(null);
+  const [role, setRole] = useState(null); // "editor" | "viewer"
+  const canEdit = role === "editor";
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginErr, setLoginErr] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
+
+  // Trin 1: find login-status
+  useEffect(() => {
+    if (!IS_CONFIGURED) {
+      setNeedsSetup(true);
+      setLoading(false);
+      setAuthReady(true);
+      return;
+    }
+    const client = getClient();
+    if (!client) {
+      setErrMsg("Kunne ikke starte forbindelsen. Tjek at du er online, og genindlæs siden.");
+      setLoading(false);
+      setAuthReady(true);
+      return;
+    }
+    let sub = null;
+    client.auth.getSession().then(({
+      data
+    }) => {
+      setSession(data ? data.session : null);
+    }).catch(() => {}).finally(() => setAuthReady(true));
+    try {
+      const r = client.auth.onAuthStateChange((_e, sess) => {
+        setSession(sess);
+      });
+      sub = r && r.data ? r.data.subscription : null;
+    } catch (e) {/* ignore */}
+    return () => {
+      try {
+        if (sub) sub.unsubscribe();
+      } catch (e) {}
+    };
+  }, []);
+
+  // Trin 2: når man er logget ind — hent rolle, data og live-synk
+  useEffect(() => {
+    if (!session) {
+      setLoading(false);
+      return;
+    }
+    const client = getClient();
+    if (!client) return;
+    let channel = null;
+    setLoading(true);
+    (async () => {
+      try {
+        const {
+          data: prof
+        } = await client.from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+        setRole(prof && prof.role ? prof.role : "viewer");
+      } catch (e) {
+        setRole("viewer");
+      }
+      try {
+        const {
+          data,
+          error
+        } = await client.from("events").select("id,data").order("updated_at", {
+          ascending: true
+        });
+        if (error) throw error;
+        setEvents((data || []).map(r => r.data).filter(Boolean));
+        setErrMsg("");
+      } catch (e) {
+        setErrMsg(e && e.message ? e.message : "Der opstod en fejl ved indlæsning fra databasen.");
+      } finally {
+        setLoading(false);
+      }
+      try {
+        channel = client.channel("events-sync").on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "events"
+        }, payload => {
+          setEvents(prev => {
+            if (payload.eventType === "DELETE") {
+              const oldId = payload.old && payload.old.id;
+              return prev.filter(e => e.id !== oldId);
+            }
+            const ev = payload.new && payload.new.data;
+            if (!ev) return prev;
+            return prev.some(e => e.id === ev.id) ? prev.map(e => e.id === ev.id ? ev : e) : [...prev, ev];
+          });
+        }).subscribe();
+      } catch (e) {/* realtime er valgfrit */}
+    })();
+    return () => {
+      try {
+        if (channel) getClient().removeChannel(channel);
+      } catch (e) {}
+    };
+  }, [session]);
+  const doLogin = async () => {
+    setLoginErr("");
+    setLoggingIn(true);
+    const client = getClient();
+    try {
+      const {
+        error
+      } = await client.auth.signInWithPassword({
+        email: email.trim(),
+        password
+      });
+      if (error) {
+        const m = (error.message || "").toLowerCase();
+        if (m.indexOf("not confirmed") !== -1) setLoginErr("Brugeren er ikke bekræftet. Slå 'Auto Confirm User' til i Supabase (Authentication → Users), eller bekræft brugeren, og prøv igen.");else if (m.indexOf("invalid login") !== -1) setLoginErr("Forkert email eller adgangskode.");else setLoginErr("Login mislykkedes: " + error.message);
+      }
+    } catch (e) {
+      setLoginErr("Kunne ikke få forbindelse til Supabase. Tjek at URL og nøgle er indsat korrekt, og at du er online. (" + (e && e.message || e) + ")");
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+  const doLogout = async () => {
+    const client = getClient();
+    try {
+      await client.auth.signOut();
+    } catch (e) {}
+    setRole(null);
+    setEvents([]);
+    setSession(null);
+    setPassword("");
+  };
+  const upsertEvent = useCallback(async ev => {
+    setEvents(prev => prev.some(e => e.id === ev.id) ? prev.map(e => e.id === ev.id ? ev : e) : [...prev, ev]);
+    const client = getClient();
+    if (!client) return;
+    try {
+      const {
+        error
+      } = await client.from("events").upsert({
+        id: ev.id,
+        data: ev,
+        updated_at: new Date().toISOString()
+      });
+      if (error) throw error;
+    } catch (e) {
+      alert("Kunne ikke gemme til den fælles database:\n" + (e && e.message || e));
+    }
+  }, []);
+  const removeEvent = useCallback(async id => {
+    setEvents(prev => prev.filter(e => e.id !== id));
+    const client = getClient();
+    if (!client) return;
+    try {
+      const {
+        error
+      } = await client.from("events").delete().eq("id", id);
+      if (error) throw error;
+    } catch (e) {
+      alert("Kunne ikke slette i den fælles database:\n" + (e && e.message || e));
+    }
+  }, []);
+  const openNew = (date, tag) => setEditing({
+    ...blankEvent(date),
+    ...(tag ? {
+      tag
+    } : {}),
+    _isNew: true
+  });
+  const openEdit = ev => setEditing({
+    ...ev
+  });
+  const saveEvent = ev => {
+    upsertEvent(ev);
+    setEditing(null);
+  };
+  const deleteEvent = id => {
+    if (!confirm("Slet dette selskab? Det kan ikke fortrydes.")) return;
+    removeEvent(id);
+    setEditing(null);
+  };
+  const moveTag = (ev, tag) => upsertEvent({
+    ...ev,
+    tag
+  });
+
+  // Periode-navigation
+  const goPrev = () => {
+    const d = new Date(cursor);
+    if (view === "uge") d.setDate(d.getDate() - 7);else d.setMonth(d.getMonth() - 1);
+    setCursor(d);
+  };
+  const goNext = () => {
+    const d = new Date(cursor);
+    if (view === "uge") d.setDate(d.getDate() + 7);else d.setMonth(d.getMonth() + 1);
+    setCursor(d);
+  };
+  const periodLabel = useMemo(() => {
+    if (view === "uge") {
+      const s = startOfWeek(cursor);
+      const e = new Date(s);
+      e.setDate(e.getDate() + 6);
+      return `Uge ${getISOWeek(s)} · ${pad(s.getDate())}.${pad(s.getMonth() + 1)}–${pad(e.getDate())}.${pad(e.getMonth() + 1)} ${s.getFullYear()}`;
+    }
+    return `${MAANEDER[cursor.getMonth()].charAt(0).toUpperCase() + MAANEDER[cursor.getMonth()].slice(1)} ${cursor.getFullYear()}`;
+  }, [view, cursor]);
+
+  // Statistik for synligt overblik
+  const stats = useMemo(() => {
+    const inScope = events.filter(e => {
+      const d = parseDate(e.date);
+      if (!d) return false;
+      if (view === "uge") {
+        const s = startOfWeek(cursor);
+        const end = new Date(s);
+        end.setDate(end.getDate() + 7);
+        return d >= s && d < end;
+      }
+      return d.getMonth() === cursor.getMonth() && d.getFullYear() === cursor.getFullYear();
+    });
+    const by = {
+      green: 0,
+      yellow: 0,
+      red: 0
+    };
+    inScope.forEach(e => {
+      by[e.status]++;
+    });
+    return {
+      total: inScope.length,
+      ...by
+    };
+  }, [events, cursor, view]);
+  if (needsSetup) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "app"
+    }, /*#__PURE__*/React.createElement("style", null, CSS), /*#__PURE__*/React.createElement("div", {
+      className: "auth-wrap"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "auth-card"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "auth-logo"
+    }, /*#__PURE__*/React.createElement("img", {
+      src: LOGO_SRC,
+      alt: "Simply Cooking"
+    })), /*#__PURE__*/React.createElement("div", {
+      className: "auth-icon"
+    }, "🔌"), /*#__PURE__*/React.createElement("h2", null, "Næsten klar – mangler forbindelsen"), /*#__PURE__*/React.createElement("p", null, "Denne udgave gemmer i en fælles database. Åbn HTML-filen i en teksteditor, find blokken øverst der starter med ", /*#__PURE__*/React.createElement("code", null, "window.SUPABASE_URL"), ", og indsæt din Supabase-URL og nøgle. Gem, og genindlæs siden. Følg guiden du fik med filen."))));
+  }
+  if (!authReady) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "app"
+    }, /*#__PURE__*/React.createElement("style", null, CSS), /*#__PURE__*/React.createElement("div", {
+      className: "auth-wrap"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "loader"
+    }, /*#__PURE__*/React.createElement(Loader2, {
+      className: "spin",
+      size: 28
+    }), " Forbinder…")));
+  }
+  if (!session) {
+    return /*#__PURE__*/React.createElement("div", {
+      className: "app"
+    }, /*#__PURE__*/React.createElement("style", null, CSS), /*#__PURE__*/React.createElement("div", {
+      className: "auth-wrap"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "auth-card"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "auth-logo"
+    }, /*#__PURE__*/React.createElement("img", {
+      src: LOGO_SRC,
+      alt: "Simply Cooking"
+    })), /*#__PURE__*/React.createElement("h2", null, "Log ind"), /*#__PURE__*/React.createElement("p", {
+      className: "auth-sub"
+    }, "Selskabsoverblik"), /*#__PURE__*/React.createElement("label", {
+      className: "auth-field"
+    }, /*#__PURE__*/React.createElement("span", null, "Email"), /*#__PURE__*/React.createElement("input", {
+      type: "email",
+      value: email,
+      autoFocus: true,
+      onChange: e => setEmail(e.target.value),
+      onKeyDown: e => {
+        if (e.key === "Enter") doLogin();
+      }
+    })), /*#__PURE__*/React.createElement("label", {
+      className: "auth-field"
+    }, /*#__PURE__*/React.createElement("span", null, "Adgangskode"), /*#__PURE__*/React.createElement("input", {
+      type: "password",
+      value: password,
+      onChange: e => setPassword(e.target.value),
+      onKeyDown: e => {
+        if (e.key === "Enter") doLogin();
+      }
+    })), loginErr ? /*#__PURE__*/React.createElement("div", {
+      className: "auth-err"
+    }, loginErr) : null, !loginErr && errMsg ? /*#__PURE__*/React.createElement("div", {
+      className: "auth-err"
+    }, errMsg) : null, /*#__PURE__*/React.createElement("button", {
+      className: "btn-primary auth-btn",
+      onClick: doLogin,
+      disabled: loggingIn
+    }, loggingIn ? "Logger ind…" : "Log ind"))));
+  }
+  return /*#__PURE__*/React.createElement("div", {
+    className: "app"
+  }, /*#__PURE__*/React.createElement("style", null, CSS), /*#__PURE__*/React.createElement("header", {
+    className: "top"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "brand"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "logo"
+  }, "◆"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+    className: "brand-name"
+  }, "Selskabsoverblik"), /*#__PURE__*/React.createElement("div", {
+    className: "brand-sub"
+  }, "Eventkoordinator"))), /*#__PURE__*/React.createElement("div", {
+    className: "views"
+  }, [{
+    k: "maaned",
+    label: "Måned",
+    Icon: Calendar
+  }, {
+    k: "uge",
+    label: "Uge",
+    Icon: CalendarRange
+  }, {
+    k: "tavle",
+    label: "Tavle",
+    Icon: LayoutGrid
+  }].map(({
+    k,
+    label,
+    Icon
+  }) => /*#__PURE__*/React.createElement("button", {
+    key: k,
+    className: `view-tab ${view === k ? "view-tab-on" : ""}`,
+    onClick: () => setView(k)
+  }, /*#__PURE__*/React.createElement(Icon, {
+    size: 16
+  }), " ", label))), canEdit && /*#__PURE__*/React.createElement("button", {
+    className: "btn-primary new-btn",
+    onClick: () => openNew(null)
+  }, /*#__PURE__*/React.createElement(Plus, {
+    size: 17
+  }), " Nyt selskab"), /*#__PURE__*/React.createElement("div", {
+    className: "user-chip"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "user-info"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "user-email"
+  }, session.user.email), /*#__PURE__*/React.createElement("span", {
+    className: `role-badge ${canEdit ? "role-edit" : "role-view"}`
+  }, canEdit ? "Redigerer" : "Kun visning")), /*#__PURE__*/React.createElement("button", {
+    className: "logout-btn",
+    onClick: doLogout
+  }, "Log ud")), /*#__PURE__*/React.createElement("div", {
+    className: "logo-plate",
+    title: "Simply Cooking"
+  }, /*#__PURE__*/React.createElement("img", {
+    src: LOGO_SRC,
+    alt: "Simply Cooking"
+  }))), view !== "tavle" && /*#__PURE__*/React.createElement("div", {
+    className: "period-bar"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "period-nav"
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "nav-btn",
+    onClick: goPrev
+  }, /*#__PURE__*/React.createElement(ChevronLeft, {
+    size: 18
+  })), /*#__PURE__*/React.createElement("button", {
+    className: "nav-today",
+    onClick: () => setCursor(new Date())
+  }, "I dag"), /*#__PURE__*/React.createElement("button", {
+    className: "nav-btn",
+    onClick: goNext
+  }, /*#__PURE__*/React.createElement(ChevronRight, {
+    size: 18
+  }))), /*#__PURE__*/React.createElement("h1", {
+    className: "period-label"
+  }, periodLabel), /*#__PURE__*/React.createElement("div", {
+    className: "stats"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "stat"
+  }, /*#__PURE__*/React.createElement("b", null, stats.total), " selskaber"), /*#__PURE__*/React.createElement("span", {
+    className: "stat stat-g"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "dot",
+    style: {
+      background: "var(--green)"
+    }
+  }), stats.green), /*#__PURE__*/React.createElement("span", {
+    className: "stat stat-y"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "dot",
+    style: {
+      background: "var(--yellow)"
+    }
+  }), stats.yellow), /*#__PURE__*/React.createElement("span", {
+    className: "stat stat-r"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "dot",
+    style: {
+      background: "var(--red)"
+    }
+  }), stats.red))), /*#__PURE__*/React.createElement("main", {
+    className: "content"
+  }, loading ? /*#__PURE__*/React.createElement("div", {
+    className: "loader"
+  }, /*#__PURE__*/React.createElement(Loader2, {
+    className: "spin",
+    size: 28
+  }), " Indlæser overblik…") : errMsg ? /*#__PURE__*/React.createElement("div", {
+    className: "panel-msg"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "panel-icon"
+  }, "⚠️"), /*#__PURE__*/React.createElement("h2", null, "Kunne ikke hente data"), /*#__PURE__*/React.createElement("p", {
+    className: "panel-err"
+  }, errMsg), /*#__PURE__*/React.createElement("p", null, "Tjek at tabellerne er oprettet i Supabase, at din bruger findes, og at du er online. Genindlæs siden (F5) for at prøve igen.")) : view === "maaned" ? /*#__PURE__*/React.createElement(MonthView, {
+    cursor: cursor,
+    events: events,
+    onOpen: openEdit,
+    onAdd: openNew,
+    canEdit: canEdit
+  }) : view === "uge" ? /*#__PURE__*/React.createElement(WeekView, {
+    cursor: cursor,
+    events: events,
+    onOpen: openEdit,
+    onAdd: openNew,
+    canEdit: canEdit
+  }) : /*#__PURE__*/React.createElement(BoardView, {
+    events: events,
+    onOpen: openEdit,
+    onAdd: openNew,
+    onMoveTag: moveTag,
+    canEdit: canEdit
+  })), editing && /*#__PURE__*/React.createElement(EventModal, {
+    initial: editing,
+    canEdit: canEdit,
+    onSave: saveEvent,
+    onDelete: deleteEvent,
+    onClose: () => setEditing(null)
+  }));
+}
+
+/* ------------------------------------------------------------------ */
+/*  Styling                                                            */
+/* ------------------------------------------------------------------ */
+
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap');
+
+* { box-sizing: border-box; }
+
+:root {
+  --paper: #F6F1E8;
+  --panel: #FFFFFF;
+  --panel-2: #FCFAF4;
+  --ink: #2B2620;
+  --ink-soft: #524B40;
+  --muted: #978D7C;
+  --line: #E6DECF;
+  --line-2: #EFE8DB;
+  --brand: #2D3A34;
+  --gold: #B4894A;
+
+  --green: #3E9B63; --green-bg:#E4F2E8; --green-br:#C2E1CC; --green-tx:#246B41;
+  --yellow:#D7A521; --yellow-bg:#FBF1D7; --yellow-br:#ECD9A0; --yellow-tx:#9A7212;
+  --red:   #D0483B; --red-bg:#FBE5E1; --red-br:#F0C2BB; --red-tx:#A8362B;
+
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(43,38,32,.05), 0 4px 14px rgba(43,38,32,.06);
+}
+
+.app {
+  font-family: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+  background:
+    radial-gradient(1200px 500px at 90% -10%, #FBF7EE 0%, transparent 60%),
+    var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- Top bar ---- */
+.top {
+  display:flex; align-items:center; gap:18px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255,255,255,.7);
+  backdrop-filter: blur(8px);
+  position: sticky; top:0; z-index: 20;
+  flex-wrap: wrap;
+}
+.brand { display:flex; align-items:center; gap:11px; margin-right: auto; }
+.logo {
+  width:38px; height:38px; border-radius:10px;
+  background: var(--brand); color: var(--gold);
+  display:grid; place-items:center; font-size:17px;
+  box-shadow: var(--shadow);
+}
+.brand-name { font-family:'Fraunces',serif; font-weight:600; font-size:19px; letter-spacing:-.01em; line-height:1; }
+.brand-sub { font-size:12px; color: var(--muted); margin-top:3px; letter-spacing:.02em; }
+
+.views { display:flex; gap:4px; background: var(--panel-2); border:1px solid var(--line); padding:4px; border-radius:11px; }
+.view-tab {
+  display:flex; align-items:center; gap:7px; border:none; background:transparent;
+  padding:8px 14px; border-radius:8px; font-size:14px; font-weight:600; color:var(--muted);
+  cursor:pointer; font-family:inherit; transition:.15s;
+}
+.view-tab:hover { color: var(--ink-soft); }
+.view-tab-on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(43,38,32,.1); }
+
+.btn-primary {
+  display:inline-flex; align-items:center; gap:7px;
+  background: var(--brand); color:#fff; border:none;
+  padding:10px 16px; border-radius:10px; font-weight:600; font-size:14px;
+  cursor:pointer; font-family:inherit; transition:.15s; box-shadow: var(--shadow);
+}
+.btn-primary:hover { background:#222C28; transform: translateY(-1px); }
+.new-btn { white-space:nowrap; }
+
+.logo-plate {
+  display:flex; align-items:center;
+  background: linear-gradient(160deg, #2A2C25, #1B1C17);
+  padding: 7px 14px; border-radius: 12px;
+  border: 1px solid #14150f;
+  box-shadow: 0 2px 8px rgba(43,38,32,.18), inset 0 1px 0 rgba(255,255,255,.04);
+}
+.logo-plate img { height: 30px; width: auto; display:block; }
+
+/* ---- Period bar ---- */
+.period-bar { display:flex; align-items:center; gap:20px; padding:18px 24px 6px; flex-wrap:wrap; }
+.period-nav { display:flex; align-items:center; gap:6px; }
+.nav-btn { width:34px; height:34px; display:grid; place-items:center; border:1px solid var(--line); background:var(--panel); border-radius:9px; cursor:pointer; color:var(--ink-soft); transition:.15s; }
+.nav-btn:hover { background:var(--panel-2); border-color:var(--gold); }
+.nav-today { border:1px solid var(--line); background:var(--panel); border-radius:9px; padding:0 13px; height:34px; font-weight:600; font-size:13px; cursor:pointer; color:var(--ink-soft); font-family:inherit; }
+.nav-today:hover { border-color:var(--gold); }
+.period-label { font-family:'Fraunces',serif; font-weight:600; font-size:26px; margin:0; letter-spacing:-.015em; }
+.stats { display:flex; align-items:center; gap:14px; margin-left:auto; }
+.stat { font-size:13px; color:var(--muted); display:inline-flex; align-items:center; gap:6px; }
+.stat b { color:var(--ink); font-size:15px; }
+.dot { width:9px; height:9px; border-radius:50%; display:inline-block; flex:none; }
+
+/* ---- Content ---- */
+.content { padding: 14px 24px 40px; }
+.loader { display:flex; align-items:center; justify-content:center; gap:10px; padding:80px; color:var(--muted); }
+.panel-msg { max-width:620px; margin:40px auto; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:34px 34px 30px; text-align:center; }
+.panel-icon { font-size:34px; margin-bottom:8px; }
+.panel-msg h2 { font-family:'Fraunces',serif; font-weight:600; font-size:21px; margin:0 0 12px; }
+.panel-msg p { color:var(--ink-soft); line-height:1.6; margin:0 0 12px; text-align:left; }
+.panel-msg code { background:var(--panel-2); border:1px solid var(--line); border-radius:5px; padding:1px 6px; font-size:13px; color:#8A6A2E; }
+.panel-err { background:var(--red-bg); border:1px solid var(--red-br); color:var(--red-tx); padding:10px 12px; border-radius:8px; font-family:ui-monospace,monospace; font-size:13px; text-align:left; }
+
+/* Login / opsætningsskærm */
+.auth-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+.auth-card { width:100%; max-width:400px; background:var(--panel); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:30px 28px; text-align:center; }
+.auth-logo { background:linear-gradient(160deg,#2A2C25,#1B1C17); border-radius:12px; padding:14px; display:flex; justify-content:center; margin-bottom:20px; }
+.auth-logo img { height:32px; }
+.auth-icon { font-size:32px; margin-bottom:8px; }
+.auth-card h2 { font-family:'Fraunces',serif; font-weight:600; font-size:22px; margin:0 0 4px; }
+.auth-sub { color:var(--muted); font-size:13px; margin:0 0 20px; }
+.auth-card p { color:var(--ink-soft); line-height:1.6; text-align:left; font-size:14px; }
+.auth-card code { background:var(--panel-2); border:1px solid var(--line); border-radius:5px; padding:1px 6px; font-size:13px; color:#8A6A2E; }
+.auth-field { display:flex; flex-direction:column; gap:5px; text-align:left; margin-bottom:13px; }
+.auth-field span { font-size:12.5px; font-weight:600; color:var(--ink-soft); }
+.auth-err { background:var(--red-bg); border:1px solid var(--red-br); color:var(--red-tx); padding:9px 12px; border-radius:8px; font-size:13px; margin-bottom:13px; text-align:left; }
+.auth-btn { width:100%; justify-content:center; padding:12px; font-size:15px; }
+.auth-btn:disabled { opacity:.6; cursor:default; }
+
+/* Brugerchip i topbjælken */
+.user-chip { display:flex; align-items:center; gap:10px; }
+.user-info { display:flex; flex-direction:column; align-items:flex-end; gap:2px; line-height:1; }
+.user-email { font-size:12.5px; font-weight:600; color:var(--ink-soft); max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.role-badge { font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:20px; border:1px solid; letter-spacing:.02em; }
+.role-edit { background:var(--green-bg); color:var(--green-tx); border-color:var(--green-br); }
+.role-view { background:var(--panel-2); color:var(--muted); border-color:var(--line); }
+.logout-btn { border:1px solid var(--line); background:var(--panel); color:var(--ink-soft); padding:7px 12px; border-radius:9px; font-weight:600; font-size:13px; cursor:pointer; font-family:inherit; }
+.logout-btn:hover { border-color:var(--gold); }
+
+/* Skrivebeskyttet redigeringsvindue */
+.modal-fieldset { border:none; margin:0; padding:18px 22px; min-inline-size:auto; }
+.modal-fieldset:disabled { opacity:1; }
+.modal-fieldset:disabled input, .modal-fieldset:disabled textarea, .modal-fieldset:disabled .seg-btn { cursor:default; background:var(--panel-2); color:var(--ink-soft); }
+.day-ro { cursor:default; }
+.day-ro:hover { background:transparent; }
+.spin { animation: sp 1s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }
+
+/* ---- Måned ---- */
+.month { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); }
+.month-head { display:grid; grid-template-columns: 46px repeat(7,1fr); background:var(--panel-2); border-bottom:1px solid var(--line); }
+.wk-col-h, .dow { padding:11px 8px; font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; text-align:center; }
+.wk-col-h { text-align:center; border-right:1px solid var(--line); }
+.month-row { display:grid; grid-template-columns: 46px repeat(7,1fr); border-bottom:1px solid var(--line-2); }
+.month-row:last-child { border-bottom:none; }
+.wk-col { display:grid; place-items:center; font-size:13px; font-weight:700; color:var(--gold); background:var(--panel-2); border-right:1px solid var(--line); }
+.day { min-height:108px; padding:6px; border-right:1px solid var(--line-2); cursor:pointer; transition:background .12s; position:relative; }
+.day:last-child { border-right:none; }
+.day:hover { background:#FCFAF3; }
+.day-out { background:#F3EEE4; }
+.day-out .day-num { color:#C3B9A6; }
+.day-today { background:#FBF6E9; }
+.day-today .day-num { background:var(--brand); color:#fff; border-radius:7px; width:24px; height:24px; display:grid; place-items:center; }
+.day-num-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+.day-num { font-size:13px; font-weight:600; color:var(--ink-soft); padding:0 2px; }
+.day-add { opacity:0; color:var(--muted); transition:.12s; }
+.day:hover .day-add { opacity:1; }
+.day-events { display:flex; flex-direction:column; gap:3px; }
+.chip { display:flex; align-items:center; gap:5px; width:100%; text-align:left; border:1px solid; border-radius:6px; padding:3px 6px; font-size:11.5px; font-weight:600; cursor:pointer; font-family:inherit; overflow:hidden; }
+.chip:hover { filter:brightness(.97); }
+.chip .dot { width:7px; height:7px; }
+.chip-time { font-variant-numeric:tabular-nums; opacity:.8; font-weight:700; flex:none; }
+.chip-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.more { font-size:11px; color:var(--muted); font-weight:600; padding-left:3px; }
+
+/* ---- Uge ---- */
+.week { display:grid; grid-template-columns:repeat(7,1fr); gap:12px; }
+.week-day { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); display:flex; flex-direction:column; min-height:200px; }
+.week-today { border-color:var(--gold); box-shadow:0 0 0 1px var(--gold), var(--shadow); }
+.week-day-head { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-bottom:1px solid var(--line-2); background:var(--panel-2); }
+.week-dow { font-weight:700; font-size:13px; }
+.week-date { font-size:12px; color:var(--muted); }
+.ghost-add { border:1px solid var(--line); background:var(--panel); width:26px; height:26px; border-radius:7px; display:grid; place-items:center; cursor:pointer; color:var(--muted); }
+.ghost-add:hover { border-color:var(--gold); color:var(--ink-soft); }
+.week-day-body { padding:8px; display:flex; flex-direction:column; gap:8px; flex:1; }
+.week-empty { font-size:12px; color:#C3B9A6; text-align:center; padding:14px 0; }
+
+/* ---- Kort ---- */
+.card { width:100%; text-align:left; background:var(--panel); border:1px solid var(--line); border-left:3px solid; border-radius:10px; padding:10px 11px; cursor:pointer; font-family:inherit; transition:.14s; display:block; }
+.card:hover { transform:translateY(-1px); box-shadow:var(--shadow); border-color:var(--line); }
+.card-top { display:flex; align-items:flex-start; gap:6px; margin-bottom:7px; }
+.card-name { font-family:'Fraunces',serif; font-weight:600; font-size:15px; color:var(--ink); line-height:1.2; margin-bottom:6px; }
+.card-meta, .card-counts { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; color:var(--ink-soft); }
+.card-meta span, .card-counts span { display:inline-flex; align-items:center; gap:4px; }
+.card-meta svg, .card-counts svg { color:var(--muted); }
+.card-counts { margin-top:5px; padding-top:6px; border-top:1px solid var(--line-2); color:var(--muted); }
+
+.sticker { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; padding:2px 7px; border-radius:20px; border:1px solid; letter-spacing:.01em; }
+.pill { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border:1px solid; border-radius:20px; font-weight:600; }
+
+/* ---- Tavle ---- */
+.board { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; align-items:start; }
+.col { background:var(--panel-2); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; }
+.col-head { display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-top:3px solid; background:var(--panel); border-bottom:1px solid var(--line-2); }
+.col-title { display:inline-flex; align-items:center; gap:7px; font-weight:700; font-size:14px; }
+.col-count { background:var(--line-2); color:var(--ink-soft); font-weight:700; font-size:12px; padding:2px 9px; border-radius:20px; }
+.col-body { padding:10px; display:flex; flex-direction:column; gap:10px; min-height:120px; }
+.board-card-wrap { display:flex; flex-direction:column; gap:5px; }
+.move-row { display:flex; justify-content:space-between; gap:6px; }
+.move-btn { display:inline-flex; align-items:center; gap:2px; font-size:11px; font-weight:600; color:var(--muted); background:transparent; border:none; cursor:pointer; font-family:inherit; padding:2px 4px; border-radius:6px; }
+.move-btn:hover { background:var(--line-2); color:var(--ink-soft); }
+.move-btn-r { margin-left:auto; }
+.col-add { display:flex; align-items:center; justify-content:center; gap:6px; border:1px dashed var(--line); background:transparent; color:var(--muted); padding:10px; border-radius:9px; cursor:pointer; font-family:inherit; font-weight:600; font-size:13px; }
+.col-add:hover { border-color:var(--gold); color:var(--ink-soft); background:var(--panel); }
+
+/* ---- Modal ---- */
+.overlay { position:fixed; inset:0; background:rgba(43,38,32,.42); backdrop-filter:blur(3px); display:flex; align-items:flex-start; justify-content:center; padding:28px 16px; z-index:50; overflow-y:auto; }
+.modal { background:var(--paper); width:100%; max-width:760px; border-radius:18px; box-shadow:0 24px 60px rgba(43,38,32,.3); overflow:hidden; }
+.modal-head { display:flex; align-items:center; justify-content:space-between; padding:18px 22px; background:var(--panel); border-bottom:1px solid var(--line); position:sticky; top:0; }
+.modal-head h2 { font-family:'Fraunces',serif; font-weight:600; font-size:20px; margin:0; }
+.icon-btn { border:none; background:transparent; cursor:pointer; color:var(--muted); padding:4px; border-radius:7px; display:grid; place-items:center; }
+.icon-btn:hover { background:var(--line-2); color:var(--ink); }
+.modal-body { padding:18px 22px; max-height:none; }
+
+.sec { margin-bottom:22px; }
+.sec-title { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--gold); margin:0 0 12px; }
+.sec-title svg { color:var(--gold); }
+
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.grid-2 { margin-top:12px; }
+.field { display:flex; flex-direction:column; gap:5px; }
+.field-full { grid-column:1 / -1; }
+.field-label { font-size:12.5px; font-weight:600; color:var(--ink-soft); }
+input, textarea, select {
+  font-family:inherit; font-size:14px; color:var(--ink);
+  background:var(--panel); border:1px solid var(--line); border-radius:9px;
+  padding:9px 11px; outline:none; transition:.14s; width:100%;
+}
+input:focus, textarea:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(180,137,74,.15); }
+textarea { resize:vertical; line-height:1.5; }
+
+.seg { display:inline-flex; gap:4px; background:var(--panel-2); border:1px solid var(--line); padding:4px; border-radius:10px; flex-wrap:wrap; }
+.seg-btn { display:inline-flex; align-items:center; gap:6px; border:1px solid transparent; background:transparent; padding:7px 12px; border-radius:7px; font-size:13px; cursor:pointer; font-family:inherit; transition:.14s; }
+.seg-dot { width:9px; height:9px; border-radius:50%; }
+
+.empty-note, .wf-sub { font-size:12.5px; color:var(--muted); }
+.waiters { display:flex; flex-direction:column; gap:10px; margin-bottom:10px; }
+.waiter { background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:12px; }
+.waiter-grid { display:grid; grid-template-columns:1.6fr repeat(4,1fr) auto; gap:8px; align-items:end; }
+.wf { display:flex; flex-direction:column; gap:4px; }
+.wf span { font-size:11px; font-weight:600; color:var(--muted); }
+.waiter-del { align-self:end; height:38px; width:38px; border:1px solid var(--line); background:var(--panel-2); border-radius:9px; display:grid; place-items:center; cursor:pointer; color:var(--red); }
+.waiter-del:hover { background:var(--red-bg); border-color:var(--red-br); }
+.waiter-accept { display:flex; align-items:center; gap:12px; margin-top:11px; padding-top:11px; border-top:1px solid var(--line-2); flex-wrap:wrap; }
+
+.add-line { display:inline-flex; align-items:center; gap:6px; border:1px dashed var(--line); background:transparent; color:var(--ink-soft); padding:9px 14px; border-radius:9px; cursor:pointer; font-family:inherit; font-weight:600; font-size:13px; }
+.add-line:hover { border-color:var(--gold); background:var(--panel); }
+
+.modal-foot { display:flex; align-items:center; justify-content:space-between; padding:16px 22px; background:var(--panel); border-top:1px solid var(--line); position:sticky; bottom:0; }
+.foot-left { display:flex; gap:10px; align-items:center; }
+.foot-right { display:flex; gap:10px; }
+.btn-pdf { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--gold); background:var(--panel); color:#8A6A2E; padding:10px 15px; border-radius:10px; font-weight:600; font-size:14px; cursor:pointer; font-family:inherit; }
+.btn-pdf:hover { background:#FBF3E3; }
+.btn-ghost { border:1px solid var(--line); background:var(--panel); color:var(--ink-soft); padding:10px 16px; border-radius:10px; font-weight:600; font-size:14px; cursor:pointer; font-family:inherit; }
+.btn-ghost:hover { background:var(--panel-2); }
+.btn-danger { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--red-br); background:var(--red-bg); color:var(--red-tx); padding:10px 15px; border-radius:10px; font-weight:600; font-size:14px; cursor:pointer; font-family:inherit; }
+.btn-danger:hover { background:#F8D7D1; }
+
+@media (max-width: 880px) {
+  .board, .week { grid-template-columns:1fr; }
+  .grid { grid-template-columns:1fr; }
+  .waiter-grid { grid-template-columns:1fr 1fr; }
+  .waiter-del { grid-column:span 2; width:100%; }
+  .stats { width:100%; margin-left:0; }
+}
+`;
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+</script>
+<script>
+  setTimeout(function(){
+    var r=document.getElementById('root');
+    if(r && r.childElementCount===0){
+      r.innerHTML='<div style="font-family:system-ui,sans-serif;padding:48px;max-width:560px;margin:0 auto;color:#2B2620">'
+      +'<h2 style="font-weight:600">Kunne ikke indl\u00e6se v\u00e6rkt\u00f8jet</h2>'
+      +'<p style="line-height:1.6;color:#524B40">V\u00e6rkt\u00f8jet henter nogle komponenter fra internettet. Tjek at du er online, og genindl\u00e6s siden (F5).</p></div>';
+    }
+  },8000);
+</script>
+
+<!-- Excel-download: selvstændig knap, uafhængig af app'en -->
+<script>
+(function(){
+  var STATUS = { green:"Bekræftet", yellow:"Afventer svar", red:"Ikke accepteret" };
+  var TAGS = { "ikke-startet":"Ikke startet", "i-proces":"I proces", "klar":"Klar" };
+  function pad(n){ return String(n).padStart(2,"0"); }
+  function num(v){ return (v===""||v==null)?"":Number(v); }
+  function kr(v){ return (v===""||v==null||v==="")?"":Number(v); }
+  function quarter(ds){
+    if(!ds) return "";
+    var y = String(ds).slice(0,4), m = Number(String(ds).slice(5,7));
+    if(!m) return y;
+    return y + " Q" + (Math.floor((m-1)/3)+1);
+  }
+  function whenLabel(ds){
+    if(!ds) return "";
+    var today = new Date(); today.setHours(0,0,0,0);
+    var d = new Date(ds + "T00:00:00");
+    if(isNaN(d.getTime())) return "";
+    return d < today ? "Afholdt" : "Fremtidig";
+  }
+
+  function buildRows(events){
+    var sorted = events.slice().sort(function(a,b){ return String(a.date||"").localeCompare(String(b.date||"")); });
+    var ev = sorted.map(function(e){
+      return {
+        "Dato": e.date||"", "Eventnavn / kunde": e.name||"", "Lokation": e.location||"",
+        "Køkken": e.kitchen||"", "Starttid": e.startTime||"", "Sluttid": e.endTime||"",
+        "Antal gæster": num(e.guests), "Antal kokke": num(e.chefs),
+        "Antal tjenere (planlagt)": num(e.waitersPlanned), "Tjenere tilføjet": (e.waiters||[]).length,
+        "Estimeret omsætning (kr.)": kr(e.revenue),
+        "Status": STATUS[e.status]||e.status||"", "Fremdrift": TAGS[e.tag]||e.tag||"",
+        "Drejebog (link)": e.drejebogUrl||"", "Interne noter": e.internalNotes||"", "Gæstens kommentarer": e.guestNotes||""
+      };
+    });
+    var wl = [];
+    sorted.forEach(function(e){
+      (e.waiters||[]).forEach(function(w){
+        wl.push({
+          "Selskab": e.name||"", "Dato": e.date||"", "Navn": w.name||"",
+          "Planlagt møde": w.planStart||"", "Planlagt slut": w.planEnd||"",
+          "Faktisk møde": w.actualStart||"", "Faktisk slut": w.actualEnd||"",
+          "Vagt": STATUS[w.accept]||w.accept||""
+        });
+      });
+    });
+    // Pipeline: afholdte + fremtidige, med de ønskede kolonner
+    var pipe = sorted.map(function(e){
+      return {
+        "Kunde": e.name||"",
+        "Dato": e.date||"",
+        "Kvartal": quarter(e.date),
+        "Produktionskøkken": e.kitchen||"",
+        "Eventsted": e.location||"",
+        "Estimeret omsætning (kr.)": kr(e.revenue),
+        "Afholdt / fremtidig": whenLabel(e.date)
+      };
+    });
+    return { ev: ev, wl: wl, pipe: pipe };
+  }
+
+  function makeFile(events){
+    if(!window.XLSX){ alert("Excel-komponenten kunne ikke indlæses. Tjek at du er online, og prøv igen."); return; }
+    var r = buildRows(events);
+    var wb = XLSX.utils.book_new();
+    var ws1 = XLSX.utils.json_to_sheet(r.ev);
+    ws1['!cols'] = [{wch:11},{wch:26},{wch:22},{wch:18},{wch:9},{wch:9},{wch:12},{wch:12},{wch:20},{wch:15},{wch:22},{wch:14},{wch:14},{wch:34},{wch:34},{wch:34}];
+    XLSX.utils.book_append_sheet(wb, ws1, "Selskaber");
+
+    var ws3 = XLSX.utils.json_to_sheet(r.pipe.length ? r.pipe : [{"Kunde":""}]);
+    ws3['!cols'] = [{wch:26},{wch:11},{wch:10},{wch:22},{wch:22},{wch:22},{wch:18}];
+    XLSX.utils.book_append_sheet(wb, ws3, "Pipeline");
+
+    var ws2 = XLSX.utils.json_to_sheet(r.wl.length ? r.wl : [{"Selskab":"","Navn":""}]);
+    ws2['!cols'] = [{wch:26},{wch:11},{wch:18},{wch:14},{wch:14},{wch:14},{wch:14},{wch:14}];
+    XLSX.utils.book_append_sheet(wb, ws2, "Tjenere");
+
+    var d = new Date();
+    XLSX.writeFile(wb, "selskaber-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+".xlsx");
+  }
+
+  async function run(btn){
+    try{
+      var url=(window.SUPABASE_URL||""), key=(window.SUPABASE_ANON_KEY||"");
+      if(!window.supabase || !/^https/.test(url)){ alert("Ikke forbundet til databasen endnu."); return; }
+      var old = btn.textContent;
+      btn.disabled = true; btn.textContent = "Henter…";
+      var client = window.__xlsxClient || (window.__xlsxClient = window.supabase.createClient(url, key));
+      try { await client.auth.getSession(); } catch(e){}
+      var res = await client.from("events").select("data").order("updated_at",{ascending:true});
+      btn.disabled = false; btn.textContent = old;
+      if(res.error){ alert("Kunne ikke hente data: "+res.error.message); return; }
+      var events = (res.data||[]).map(function(x){ return x.data; }).filter(Boolean);
+      if(!events.length){ alert("Der er ingen selskaber at eksportere endnu."); return; }
+      makeFile(events);
+    }catch(e){ btn.disabled=false; alert("Der opstod en fejl: "+((e&&e.message)||e)); }
+  }
+
+  var btn = null;
+  function sync(){
+    var loggedIn = !!document.querySelector('.top');
+    if(loggedIn && !btn){
+      btn = document.createElement('button');
+      btn.textContent = '⬇  Excel';
+      btn.title = 'Download alle selskaber som Excel-fil';
+      btn.style.cssText = 'position:fixed;right:22px;bottom:22px;z-index:40;background:#2D3A34;color:#fff;border:none;padding:12px 20px;border-radius:12px;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;box-shadow:0 4px 16px rgba(43,38,32,.22);';
+      btn.onmouseenter = function(){ btn.style.background = '#222C28'; };
+      btn.onmouseleave = function(){ btn.style.background = '#2D3A34'; };
+      btn.onclick = function(){ run(btn); };
+      document.body.appendChild(btn);
+    } else if(!loggedIn && btn){
+      btn.remove(); btn = null;
+    }
+  }
+  setInterval(sync, 1000);
+  setTimeout(sync, 1500);
+})();
+</script>
+</body>
+</html>
